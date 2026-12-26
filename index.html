@@ -108,6 +108,10 @@
             Thông tin &amp; Mật khẩu
           </button>
           <div id="adminToolbar" class="flex flex-wrap items-center gap-2">
+          <button id="btnOpenPerms" type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 px-3 py-2 text-xs font-bold text-white shadow-sm transition">
+            Cấp quyền xem HS
+          </button>
           <button id="btnOpenSync" type="button"
             class="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-2 text-xs font-bold text-slate-900 shadow-sm transition">
             Đồng bộ Sheet
@@ -159,6 +163,9 @@
         </button>
         <button type="button" data-role="class" class="role-tab rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition role-tab-inactive">
           3. Lớp (LT/BCS)
+        </button>
+        <button type="button" data-role="gvbm" class="role-tab rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition role-tab-inactive">
+          5. Nhận xét GVBM
         </button>
       </div>
     </div>
@@ -291,12 +298,12 @@
               <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B365D]">Hướng dẫn tự đánh giá</h3>
               <p>Em hãy <strong>tự giác, trung thực</strong> tự rà soát lại quá trình rèn luyện của bản thân trong học kỳ I (01/09 – 20/12/2026).</p>
               <ul class="list-disc pl-4 space-y-1 text-slate-700">
-                <li><strong>Phần 1 (Ưu điểm):</strong> Tick các hoạt động, đóng góp tích cực và nhập số lần.</li>
+                <li><strong>Phần 1 (Ưu điểm):</strong> Chọn mức độ thực hiện cho từng tiêu chí tích cực.</li>
                 <li><strong>Phần 2 (Khuyết điểm):</strong> Tick các lỗi bên Đoàn em đã mắc phải và nhập số lượng tương ứng.</li>
                 <li><strong>Phần 3:</strong> Chọn mức tự đánh giá (<strong>Tốt / Khá / Đạt / Chưa đạt</strong>) và bấm gửi.</li>
               </ul>
-              <p class="text-[11px] text-slate-500 pt-1 border-t border-blue-200/70">
-                Lưu ý: Dữ liệu theo dõi của Đoàn trường được ẩn ở tài khoản học sinh để đảm bảo tính trung thực khi tự nhận xét.
+              <p id="stuVisibilityNotice" class="text-[11px] text-slate-500 pt-1 border-t border-blue-200/70">
+                Lưu ý: Dữ liệu theo dõi của Đoàn trường và ban cán sự được ẩn mặc định; chỉ hiển thị khi GVCN cấp quyền xem.
               </p>
             </div>
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5">
@@ -304,6 +311,13 @@
               <p>Tổ đề xuất: <strong id="stuViewGroupRating" class="text-slate-900">Chưa đánh giá</strong></p>
               <p>Lớp đề xuất: <strong id="stuViewClassRating" class="text-slate-900">Chưa đánh giá</strong></p>
               <p>GVCN chốt: <strong id="stuViewGvcnRating" class="text-slate-900">Chưa chốt</strong></p>
+            </div>
+            <div id="stuSharedDataCard" class="hidden rounded-xl border border-violet-200 bg-violet-50/40 p-3.5 text-xs space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-bold text-violet-900 uppercase tracking-wider text-[11px]">Thông tin GVCN cấp quyền xem</h4>
+                <span class="rounded-full bg-violet-100 text-violet-800 px-2 py-0.5 text-[10px] font-bold">Chỉ xem</span>
+              </div>
+              <div id="stuSharedDataBody" class="space-y-2"></div>
             </div>
           </div>
 
@@ -637,6 +651,61 @@
       </div>
     </section>
 
+    <!-- View 5: GVBM Subject Teacher Comments -->
+    <section id="viewGvbm" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-[#1B365D] to-indigo-700 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">5. Nhận xét của Giáo viên bộ môn (GVBM)</h2>
+            <p id="gvbmHeaderSub" class="text-xs text-blue-100 mt-0.5">Đánh giá thái độ học tập &amp; rèn luyện trên lớp theo từng môn học.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="gvbmSubjectBadge" class="rounded-lg bg-amber-300 text-slate-900 px-3 py-1.5 text-xs font-bold">Môn: —</span>
+            <button id="btnSaveAllGvbm" type="button"
+              class="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition">
+              Lưu &amp; Đồng bộ nhận xét
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-2.5 text-xs">
+          <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+            Môn học:
+            <select id="gvbmSubjectSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"></select>
+          </label>
+          <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+            Tổ:
+            <select id="gvbmGroupFilter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800">
+              <option value="ALL">Tất cả</option>
+              <option value="1">Tổ 1</option>
+              <option value="2">Tổ 2</option>
+              <option value="3">Tổ 3</option>
+              <option value="4">Tổ 4</option>
+            </select>
+          </label>
+          <input id="gvbmSearchInput" type="search" placeholder="Tìm tên học sinh..."
+            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs w-48 focus:border-[#1B365D] focus:outline-none" />
+          <span id="gvbmProgressHint" class="ml-auto text-[11px] font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">0/35 đã nhận xét</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider">
+              <tr>
+                <th class="px-3 py-2.5 w-12 text-center">STT</th>
+                <th class="px-3 py-2.5 min-w-[170px]">Họ và tên</th>
+                <th class="px-3 py-2.5 w-16 text-center">Tổ</th>
+                <th class="px-3 py-2.5 w-40">Mức độ / Thái độ</th>
+                <th class="px-3 py-2.5 min-w-[260px]">Nhận xét GVBM</th>
+                <th class="px-3 py-2.5 min-w-[200px] hidden" id="gvbmAllColHdr">Tổng hợp các môn khác</th>
+              </tr>
+            </thead>
+            <tbody id="gvbmTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <footer class="text-xs text-slate-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-4">
       <span>Dữ liệu: Google Sheet <em>HẠNH KIỂM</em> (35 HS) + <em>Tổng hợp lỗi HK1 (5.9 đến 20.12) (1).docx</em> • Căn cứ: TT 22/2021 &amp; TT 89/2026/TT-BGDĐT.</span>
       <span class="text-emerald-700 font-medium no-print">Tự động lưu trên trình duyệt • Dùng Sao lưu JSON để chuyển máy</span>
@@ -684,6 +753,10 @@
             <p id="modalClassInfo" class="mt-1 text-xs text-slate-700"></p>
           </div>
         </div>
+        <div class="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-900">5. Nhận xét Giáo viên bộ môn (GVBM)</p>
+          <div id="modalGvbmInfo" class="text-xs text-slate-700 space-y-0.5">Chưa có nhận xét từ GVBM.</div>
+        </div>
         <label class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs font-medium text-blue-900 cursor-pointer">
           <input id="modalReevalChk" type="checkbox" class="rounded border-blue-300 text-[#1B365D] w-4 h-4" />
           <span>Đã hoàn thành chấp hành kỷ luật / đủ điều kiện đánh giá lại (TT 89/2026)</span>
@@ -709,6 +782,84 @@
           <button id="btnSaveModal" type="button" class="rounded-lg bg-[#1B365D] text-white px-4 py-2 text-xs font-semibold">Lưu cập nhật</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin Student Visibility Permissions Modal -->
+  <div id="permsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-slate-200">
+      <div class="bg-[#1B365D] text-white px-5 py-4 flex items-start justify-between gap-3 sticky top-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold">Cấp quyền xem thông tin cho học sinh</h3>
+          <p class="text-xs text-blue-200 mt-0.5">Mặc định tất cả đều ẩn khi HS tự đánh giá. Chỉ bật mục thầy muốn công bố.</p>
+        </div>
+        <button id="btnClosePerms" type="button" class="rounded-lg p-1.5 hover:bg-white/15 text-blue-100">✕</button>
+      </div>
+      <form id="permsForm" class="p-5 space-y-3 text-xs sm:text-sm">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <span class="text-xs font-semibold text-slate-600">Chọn nhanh:</span>
+          <div class="flex gap-2">
+            <button id="btnPermsAllOn" type="button" class="rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 text-xs font-bold transition">Bật tất cả</button>
+            <button id="btnPermsAllOff" type="button" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 text-xs font-bold transition">Ẩn tất cả</button>
+          </div>
+        </div>
+
+        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
+          <div>
+            <div class="font-semibold text-slate-900">Dữ liệu vi phạm bên Đoàn trường</div>
+            <div class="text-[11px] text-slate-500">Tổng lượt lỗi, điểm trừ và chi tiết từng lỗi do Đoàn ghi nhận.</div>
+          </div>
+          <input id="permShowDoan" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+        </label>
+
+        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
+          <div>
+            <div class="font-semibold text-slate-900">Đánh giá Tổ trưởng (TT) &amp; Lao động</div>
+            <div class="text-[11px] text-slate-500">Xếp loại tổ đề xuất, mức độ tích cực lao động và nhận xét của tổ.</div>
+          </div>
+          <input id="permShowGroup" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+        </label>
+
+        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
+          <div>
+            <div class="font-semibold text-slate-900">Thông tin Lớp phó học tập (LP)</div>
+            <div class="text-[11px] text-slate-500">Đánh giá chuyên cần và số buổi vắng Thể dục / Quốc phòng / HĐTN.</div>
+          </div>
+          <input id="permShowLp" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+        </label>
+
+        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
+          <div>
+            <div class="font-semibold text-slate-900">Thông tin Cuộc thi từ Bí thư (BT)</div>
+            <div class="text-[11px] text-slate-500">Số lượng cuộc thi tham gia, mức tích cực và ghi chú chi tiết của Bí thư.</div>
+          </div>
+          <input id="permShowBt" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+        </label>
+
+        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
+          <div>
+            <div class="font-semibold text-slate-900">Xếp loại Lớp (LT) &amp; Kết quả GVCN chốt</div>
+            <div class="text-[11px] text-slate-500">Đề xuất của lớp, nhận xét và kết quả xếp loại chính thức từ GVCN.</div>
+          </div>
+          <input id="permShowClassGvcn" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+        </label>
+
+        <label class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
+          <div>
+            <div class="font-semibold text-slate-900">Nhận xét Giáo viên bộ môn (GVBM)</div>
+            <div class="text-[11px] text-slate-500">Học sinh chỉ thấy nhãn ẩn danh GV1, GV2... (không lộ tên môn).</div>
+          </div>
+          <input id="permShowGvbm" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+        </label>
+
+        <div id="permsMsg" class="hidden rounded-lg px-3 py-2 text-xs font-medium"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelPerms" type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Đóng</button>
+          <button type="submit" class="rounded-lg bg-violet-600 hover:bg-violet-500 text-white px-4 py-2 text-xs font-bold shadow-sm transition">
+            Lưu &amp; Đồng bộ quyền xem
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1491,6 +1642,8 @@
 
     const STORAGE_KEY = "xet_ren_luyen_11a9_4steps_v1";
     const DEFAULT_RULES = { excludeVcp: false, totPts: 5, totVkp: 0, khaPts: 14, khaVkp: 1, datPts: 22, datVkp: 2 };
+    const DEFAULT_VISIBILITY = { showDoan: false, showGroup: false, showLp: false, showBt: false, showClassGvcn: false, showGvbm: false };
+    const GVBM_LEVELS = ["Rất tích cực", "Tích cực", "Bình thường", "Cần cố gắng"];
     const ACCESS_CODE = "123456"; // Mã mặc định đồng bộ từ sheet Danhsach (không hiển thị công khai)
 
     let state = {
@@ -1499,8 +1652,11 @@
       loggedInId: null,
       stuSelectedRating: "",
       rules: { ...DEFAULT_RULES },
+      visibility: { ...DEFAULT_VISIBILITY },
       groups: {},     // { studentId: 1..4 }
       adminPwd: "",
+      gvbmList: [], // [{ subject, pwd }] đồng bộ từ sheet Danhsach (Lớp/Tài khoản = GVBM)
+      gvbmActiveSubject: "",
       rosterMeta: {}, // { studentId: { name, account, pos, group, pwd, isDoanVien, doanJoinDate, personalNote } }
       syncConfig: { sheetId: "1VInEP-JTZiGbH7SwlfXRzytHaN2VfixSm2uXDHZEJ0A", webAppUrl: "https://script.google.com/macros/s/AKfycbxvhf-x9ZeodCFdifV1VMNGUUmh9ocPRugHimaUxaQYJkz2Cp4GJtnXUWFhNVvqs2EB/exec", lastSync: "" },
       evals: {},      // { studentId: { selfRating, selfStrength, selfNote, groupRating, groupNote, classRating, classNote, gvcnRating, gvcnNote, reeval } }
@@ -1592,11 +1748,20 @@
           }
           return "";
         };
+        const clsRaw = getField(["lớp", "lop", "class"]);
         const name = getField(["họ và tên", "ho va ten", "name"]);
         const account = getField(["tài khoản", "tai khoan", "account"]);
         const grpRaw = getField(["tổ", "to", "group"]);
         const posRaw = getField(["chức vụ", "chuc vu", "role", "pos"]).toUpperCase();
         const pwdRaw = getField(["mật khẩu", "mat khau", "password", "pwd"]);
+        if (norm(clsRaw) === "gvbm" || norm(account) === "gvbm") {
+          if (name && pwdRaw) {
+            const idx = state.gvbmList.findIndex(g => norm(g.subject) === norm(name));
+            if (idx >= 0) state.gvbmList[idx] = { subject: name, pwd: pwdRaw };
+            else state.gvbmList.push({ subject: name, pwd: pwdRaw });
+          }
+          return;
+        }
         const doanRaw = getField(["đoàn viên", "doan vien", "đã vào đoàn chưa", "isdoanvien"]);
         const doanDateRaw = getField(["ngày vào đoàn", "ngay vao doan", "doanjoindate"]);
         const noteRaw = getField(["ghi chú cá nhân", "ghi chu ca nhan", "personalnote"]);
@@ -1659,6 +1824,7 @@
           const res = await fetch(webAppUrl, { method: "GET" });
           const data = await res.json();
           if (!data.ok) throw new Error(data.error || "Phản hồi lỗi từ Apps Script");
+          if (data.visibility) state.visibility = { ...DEFAULT_VISIBILITY, ...data.visibility };
           const count = applyImportedRosterRows(data.roster || []);
           let evalCount = 0;
           if (data.evals) {
@@ -1714,6 +1880,7 @@
             btCompCount: ev.btCompCount || 0, btCompLevel: ev.btCompLevel, btCompNote: ev.btCompNote,
             classRating: ev.classRating, classNote: ev.classNote,
             gvcnRating: ev.gvcnRating || autoSuggest(s).rating, reeval: Boolean(ev.reeval), gvcnNote: ev.gvcnNote,
+            gvbmSummary: summarizeGvbmComments(ev).join(" | "),
             rawEval: ev
           };
         });
@@ -1737,7 +1904,8 @@
 
     function getAllowedRoles(session) {
       if (!session) return [];
-      if (session.type === "admin") return ["gvcn", "group", "lp", "bt", "class"];
+      if (session.type === "admin") return ["gvcn", "group", "lp", "bt", "class", "gvbm"];
+      if (session.type === "gvbm") return ["gvbm"];
       const pos = session.pos || "";
       if (pos === "TT") return ["student", "group"];
       if (pos === "LP") return ["student", "lp"];
@@ -1759,11 +1927,14 @@
 
       const allowed = getAllowedRoles(state.session);
       const isAdmin = state.session.type === "admin";
+      const isGvbm = state.session.type === "gvbm";
       const isLT = state.session.pos === "LT";
 
       // Header badge
       let roleLabel = "Giáo viên chủ nhiệm (admin)";
-      if (!isAdmin) {
+      if (isGvbm) {
+        roleLabel = `GVBM • Môn ${state.session.subject}`;
+      } else if (!isAdmin) {
         const curStu = STUDENTS.find(x => x.id === state.session.id);
         const grpTxt = curStu ? ` • Tổ ${getGroup(curStu)}` : "";
         const doanTxt = (curStu && curStu.isDoanVien && curStu.isDoanVien !== "Chưa cập nhật") ? ` • ${curStu.isDoanVien}` : "";
@@ -1808,6 +1979,8 @@
         if (p.rosterMeta) { state.rosterMeta = p.rosterMeta; applyRosterMetaToStudents(); }
         if (p.syncConfig) state.syncConfig = { ...state.syncConfig, ...p.syncConfig };
         if (p.adminPwd) state.adminPwd = p.adminPwd;
+        if (Array.isArray(p.gvbmList)) state.gvbmList = p.gvbmList;
+        if (p.visibility) state.visibility = { ...DEFAULT_VISIBILITY, ...p.visibility };
         if (p.evals) state.evals = p.evals;
       } catch (e) {}
     }
@@ -1815,7 +1988,7 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          rules: state.rules, groups: state.groups, adminPwd: state.adminPwd, rosterMeta: state.rosterMeta, syncConfig: state.syncConfig, evals: state.evals
+          rules: state.rules, groups: state.groups, adminPwd: state.adminPwd, gvbmList: state.gvbmList, visibility: state.visibility, rosterMeta: state.rosterMeta, syncConfig: state.syncConfig, evals: state.evals
         }));
       } catch (e) {}
     }
@@ -1949,6 +2122,128 @@
       }
     }
 
+    function summarizeGvbmComments(ev) {
+      const map = (ev && ev.gvbmComments) ? ev.gvbmComments : {};
+      return Object.entries(map)
+        .filter(([, v]) => v && (v.level || v.note))
+        .map(([subj, v]) => `${subj}: ${[v.level, v.note].filter(Boolean).join(" - ")}`);
+    }
+
+    function summarizeGvbmCommentsAnon(ev) {
+      const map = (ev && ev.gvbmComments) ? ev.gvbmComments : {};
+      return Object.entries(map)
+        .filter(([, v]) => v && (v.level || v.note))
+        .map(([, v], idx) => `GV${idx + 1}: ${[v.level, v.note].filter(Boolean).join(" - ")}`);
+    }
+
+    function renderGvbmView() {
+      if (!state.session) return;
+      const isAdmin = state.session.type === "admin";
+      const isGvbm = state.session.type === "gvbm";
+      const subjects = state.gvbmList.length
+        ? state.gvbmList.map(g => g.subject)
+        : ["Toán", "Ngữ văn", "Anh văn", "Lịch sử", "Địa lý", "HDTN", "KTPL", "Quốc phòng", "GDTC", "Công nghệ"];
+
+      const subjSel = document.getElementById("gvbmSubjectSelect");
+      if (isGvbm) {
+        const mySubj = state.session.subject;
+        state.gvbmActiveSubject = mySubj;
+        subjSel.innerHTML = `<option value="${mySubj}">${mySubj}</option>`;
+        subjSel.value = mySubj;
+        subjSel.disabled = true;
+        document.getElementById("gvbmSubjectBadge").textContent = `Môn: ${mySubj}`;
+        document.getElementById("gvbmAllColHdr").classList.add("hidden");
+      } else {
+        if (!state.gvbmActiveSubject || !subjects.includes(state.gvbmActiveSubject)) {
+          state.gvbmActiveSubject = subjects[0];
+        }
+        subjSel.innerHTML = subjects.map(sub => `<option value="${sub}">${sub}</option>`).join("");
+        subjSel.value = state.gvbmActiveSubject;
+        subjSel.disabled = false;
+        document.getElementById("gvbmSubjectBadge").textContent = `Xem/sửa: ${state.gvbmActiveSubject}`;
+        document.getElementById("gvbmAllColHdr").classList.remove("hidden");
+      }
+
+      const activeSubj = state.gvbmActiveSubject;
+      const grpF = document.getElementById("gvbmGroupFilter").value;
+      const q = document.getElementById("gvbmSearchInput").value.trim().toLowerCase();
+
+      const filtered = STUDENTS.filter(s => {
+        if (grpF !== "ALL" && String(getGroup(s)) !== grpF) return false;
+        if (q && !s.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      let doneCount = 0;
+      STUDENTS.forEach(s => {
+        const c = getEval(s.id).gvbmComments && getEval(s.id).gvbmComments[activeSubj];
+        if (c && (c.level || c.note)) doneCount++;
+      });
+      document.getElementById("gvbmProgressHint").textContent = `${doneCount}/${STUDENTS.length} HS đã có nhận xét môn ${activeSubj}`;
+
+      const tbody = document.getElementById("gvbmTableBody");
+      tbody.innerHTML = filtered.map(s => {
+        const ev = getEval(s.id);
+        const cmap = ev.gvbmComments || {};
+        const cur = cmap[activeSubj] || { level: "", note: "" };
+        const others = isAdmin
+          ? Object.entries(cmap)
+              .filter(([sub, v]) => sub !== activeSubj && v && (v.level || v.note))
+              .map(([sub, v]) => `<div><strong>${sub}:</strong> ${[v.level, v.note].filter(Boolean).join(" — ")}</div>`).join("")
+          : "";
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-3 py-2 text-center text-slate-500 font-medium">${s.stt}</td>
+            <td class="px-3 py-2 font-semibold text-slate-900">${s.name}</td>
+            <td class="px-3 py-2 text-center text-xs text-slate-600">Tổ ${getGroup(s)}</td>
+            <td class="px-3 py-2">
+              <select data-gvbm-lvl="${s.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
+                <option value="" ${!cur.level ? "selected" : ""}>— Chọn mức —</option>
+                ${GVBM_LEVELS.map(lv => `<option value="${lv}" ${cur.level === lv ? "selected" : ""}>${lv}</option>`).join("")}
+              </select>
+            </td>
+            <td class="px-3 py-2">
+              <input type="text" data-gvbm-note="${s.id}" value="${String(cur.note || "").replace(/"/g, "&quot;")}"
+                placeholder="Nhận xét thái độ, học tập..."
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#1B365D] focus:outline-none" />
+            </td>
+            ${isAdmin ? `<td class="px-3 py-2 text-[11px] text-slate-600 space-y-0.5">${others || '<span class="text-slate-400">Chưa có</span>'}</td>` : ""}
+          </tr>`;
+      }).join("");
+    }
+
+    async function saveAllGvbmToSheet() {
+      saveState();
+      const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
+      if (!webAppUrl) {
+        showToast("Đã lưu nhận xét GVBM trên máy (chưa có URL Sheet).");
+        return;
+      }
+      try {
+        showToast("Đang đồng bộ nhận xét GVBM lên Google Sheet...");
+        const rows = STUDENTS.map(s => {
+          const ev = getEval(s.id);
+          return {
+            stt: s.stt, account: s.account, name: s.name,
+            group: `Tổ ${getGroup(s)}`, pos: s.pos || "",
+            isDoanVien: s.isDoanVien || "", doanJoinDate: s.doanJoinDate || "", personalNote: s.personalNote || "",
+            gvbmSummary: summarizeGvbmComments(ev).join(" | "),
+            rawEval: ev
+          };
+        });
+        const res = await fetch(webAppUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "upsertEval", rows })
+        });
+        const data = await res.json();
+        if (data && data.ok) showToast(`Đã lưu & đồng bộ nhận xét môn ${state.gvbmActiveSubject}!`);
+        else showToast(`Đã lưu trên máy (lỗi Sheet: ${(data && data.error) || ""})`);
+      } catch (e) {
+        showToast("Đã lưu trên máy (chưa kết nối được Sheet).");
+      }
+    }
+
     function renderRoleView() {
       if (!state.session) return;
       const allowed = getAllowedRoles(state.session);
@@ -1964,12 +2259,14 @@
       document.getElementById("viewBt").classList.toggle("hidden", state.role !== "bt");
       document.getElementById("viewClass").classList.toggle("hidden", state.role !== "class");
       document.getElementById("viewGvcn").classList.toggle("hidden", state.role !== "gvcn");
+      document.getElementById("viewGvbm").classList.toggle("hidden", state.role !== "gvbm");
 
       if (state.role === "student") renderStudentView();
       if (state.role === "group") renderGroupView();
       if (state.role === "lp") renderLpView();
       if (state.role === "bt") renderBtView();
       if (state.role === "class") renderClassView();
+      if (state.role === "gvbm") renderGvbmView();
       if (state.role === "gvcn") {
         updateKPIsAndCharts();
         renderGvcnTable();
@@ -2088,9 +2385,85 @@
       } else {
         scEl.classList.add("hidden");
       }
-      document.getElementById("stuViewGroupRating").textContent = ev.groupRating ? `${ev.groupRating}${ev.groupNote ? " — " + ev.groupNote : ""}` : "Chưa đánh giá";
-      document.getElementById("stuViewClassRating").textContent = ev.classRating ? `${ev.classRating}${ev.classNote ? " — " + ev.classNote : ""}` : "Chưa đánh giá";
-      document.getElementById("stuViewGvcnRating").textContent = ev.gvcnRating ? `${ev.gvcnRating}${ev.gvcnNote ? " — " + ev.gvcnNote : ""}` : "Chưa chốt";
+      const vis = state.visibility || DEFAULT_VISIBILITY;
+      document.getElementById("stuViewGroupRating").textContent = vis.showGroup
+        ? (ev.groupRating ? `${ev.groupRating}${ev.groupNote ? " — " + ev.groupNote : ""}` : "Chưa đánh giá")
+        : "Đang ẩn (chờ GVCN công bố)";
+      document.getElementById("stuViewClassRating").textContent = vis.showClassGvcn
+        ? (ev.classRating ? `${ev.classRating}${ev.classNote ? " — " + ev.classNote : ""}` : "Chưa đánh giá")
+        : "Đang ẩn (chờ GVCN công bố)";
+      document.getElementById("stuViewGvcnRating").textContent = vis.showClassGvcn
+        ? (ev.gvcnRating ? `${ev.gvcnRating}${ev.gvcnNote ? " — " + ev.gvcnNote : ""}` : "Chưa chốt")
+        : "Đang ẩn (chờ GVCN công bố)";
+
+      const noticeEl = document.getElementById("stuVisibilityNotice");
+      const anyShared = vis.showDoan || vis.showGroup || vis.showLp || vis.showBt || vis.showClassGvcn || vis.showGvbm;
+      if (noticeEl) {
+        noticeEl.textContent = anyShared
+          ? "GVCN đã mở quyền xem một số thông tin đối chiếu bên dưới (chỉ hiển thị hồ sơ của riêng em)."
+          : "Lưu ý: Dữ liệu theo dõi của Đoàn trường và ban cán sự được ẩn mặc định; chỉ hiển thị khi GVCN cấp quyền xem.";
+      }
+
+      const sharedCard = document.getElementById("stuSharedDataCard");
+      const sharedBody = document.getElementById("stuSharedDataBody");
+      if (sharedCard && sharedBody) {
+        const blocks = [];
+        if (vis.showDoan) {
+          const dDetails = DOAN_VIOLATIONS
+            .filter(m => (s[m.stuKey] || 0) > 0)
+            .map(m => `${m.label}: ${s[m.stuKey]}`);
+          blocks.push(`
+            <div class="rounded-lg bg-white border border-red-200 p-2.5 space-y-1">
+              <div class="font-bold text-red-900">1. Dữ liệu bên Đoàn trường</div>
+              <div>Tổng lỗi: <strong>${s.total || 0} lượt</strong> • Điểm trừ: <strong>${s.pts || 0}đ</strong></div>
+              <div class="text-[11px] text-slate-600">${dDetails.length ? dDetails.join(" • ") : "Không ghi nhận vi phạm."}</div>
+            </div>`);
+        }
+        if (vis.showGroup) {
+          blocks.push(`
+            <div class="rounded-lg bg-white border border-emerald-200 p-2.5 space-y-1">
+              <div class="font-bold text-emerald-900">2. Tổ trưởng (TT) &amp; Lao động</div>
+              <div>Xếp loại tổ: <strong>${ev.groupRating || "Chưa đánh giá"}</strong> • Lao động: <strong>${ev.laborLevel || "Chưa đánh giá"}</strong></div>
+              ${ev.groupNote ? `<div class="text-[11px] text-slate-600">Nhận xét: ${ev.groupNote}</div>` : ""}
+            </div>`);
+        }
+        if (vis.showLp) {
+          blocks.push(`
+            <div class="rounded-lg bg-white border border-sky-200 p-2.5 space-y-1">
+              <div class="font-bold text-sky-900">3. Lớp phó học tập (LP) — Chuyên cần</div>
+              <div>Mức chuyên cần: <strong>${ev.lpAttendance || "Chưa đánh giá"}</strong></div>
+              <div class="text-[11px] text-slate-700">Vắng TD: <strong>${ev.absTd || 0}</strong> • QP: <strong>${ev.absQp || 0}</strong> • HĐTN: <strong>${ev.absHdtn || 0}</strong></div>
+              ${ev.lpNote ? `<div class="text-[11px] text-slate-600">Ghi chú: ${ev.lpNote}</div>` : ""}
+            </div>`);
+        }
+        if (vis.showBt) {
+          blocks.push(`
+            <div class="rounded-lg bg-white border border-amber-200 p-2.5 space-y-1">
+              <div class="font-bold text-amber-900">4. Bí thư (BT) — Cuộc thi &amp; Phong trào</div>
+              <div>Số cuộc thi: <strong>${ev.btCompCount || 0}</strong> • Mức tích cực: <strong>${ev.btCompLevel || "Chưa đánh giá"}</strong></div>
+              ${ev.btCompNote ? `<div class="text-[11px] text-slate-600">Chi tiết: ${ev.btCompNote}</div>` : ""}
+            </div>`);
+        }
+        if (vis.showClassGvcn) {
+          blocks.push(`
+            <div class="rounded-lg bg-white border border-indigo-200 p-2.5 space-y-1">
+              <div class="font-bold text-indigo-900">5. Lớp (LT) &amp; Kết quả GVCN chốt</div>
+              <div>Lớp đề xuất: <strong>${ev.classRating || "Chưa đánh giá"}</strong>${ev.classNote ? ` (${ev.classNote})` : ""}</div>
+              <div>GVCN chốt: <strong>${ev.gvcnRating || "Chưa chốt"}</strong>${ev.reeval ? " • Đã đánh giá lại (TT 89)" : ""}</div>
+              ${ev.gvcnNote ? `<div class="text-[11px] text-slate-600">Nhận xét GVCN: ${ev.gvcnNote}</div>` : ""}
+            </div>`);
+        }
+        if (vis.showGvbm) {
+          const gLines = summarizeGvbmCommentsAnon(ev);
+          blocks.push(`
+            <div class="rounded-lg bg-white border border-indigo-200 p-2.5 space-y-1">
+              <div class="font-bold text-indigo-900">6. Nhận xét Giáo viên bộ môn (ẩn tên môn)</div>
+              <div class="text-[11px] text-slate-700 space-y-0.5">${gLines.length ? gLines.map(x => `<div>• ${x}</div>`).join("") : "Chưa có nhận xét từ GVBM."}</div>
+            </div>`);
+        }
+        sharedBody.innerHTML = blocks.join("");
+        sharedCard.classList.toggle("hidden", blocks.length === 0);
+      }
 
       state.stuSelectedRating = ev.selfRating || "";
       updateStuRatingBtns();
@@ -2368,6 +2741,8 @@
       document.getElementById("modalReevalChk").checked = Boolean(ev.reeval);
       document.getElementById("modalGvcnSelect").value = ev.gvcnRating;
       document.getElementById("modalGvcnNote").value = ev.gvcnNote;
+      const gList = summarizeGvbmComments(ev);
+      document.getElementById("modalGvbmInfo").innerHTML = gList.length ? gList.map(x => `<div>• ${x}</div>`).join("") : "Chưa có nhận xét từ GVBM.";
       document.getElementById("detailModal").classList.remove("hidden");
     }
 
@@ -2448,7 +2823,14 @@
       const infoForm = document.getElementById("profileInfoForm");
       const badgeWrap = document.getElementById("profGroupBadgeWrap");
 
-      if (isAdmin) {
+      if (state.session.type === "gvbm") {
+        document.getElementById("profName").textContent = `GVBM môn ${state.session.subject}`;
+        document.getElementById("profAcc").textContent = "gvbm";
+        document.getElementById("profRole").textContent = "Giáo viên bộ môn";
+        document.getElementById("profStatusBadge").textContent = `Môn ${state.session.subject}`;
+        infoForm.classList.add("hidden");
+        badgeWrap.classList.remove("hidden");
+      } else if (isAdmin) {
         document.getElementById("profName").textContent = "Giáo viên chủ nhiệm";
         document.getElementById("profAcc").textContent = ADMIN_ACC;
         document.getElementById("profRole").textContent = "Quản trị viên / GVCN";
@@ -2491,10 +2873,39 @@
       }
     }
 
+    function openPermsModal() {
+      if (!state.session || state.session.type !== "admin") return;
+      const vis = state.visibility || DEFAULT_VISIBILITY;
+      document.getElementById("permShowDoan").checked = Boolean(vis.showDoan);
+      document.getElementById("permShowGroup").checked = Boolean(vis.showGroup);
+      document.getElementById("permShowLp").checked = Boolean(vis.showLp);
+      document.getElementById("permShowBt").checked = Boolean(vis.showBt);
+      document.getElementById("permShowClassGvcn").checked = Boolean(vis.showClassGvcn);
+      document.getElementById("permShowGvbm").checked = Boolean(vis.showGvbm);
+      document.getElementById("permsMsg").classList.add("hidden");
+      document.getElementById("permsModal").classList.remove("hidden");
+    }
+
+    async function syncVisibilityToSheet(visibility) {
+      const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
+      if (!webAppUrl) return { ok: false, error: "Chưa cấu hình URL Apps Script." };
+      try {
+        const res = await fetch(webAppUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "setVisibility", visibility })
+        });
+        const data = await res.json();
+        return data && data.ok ? { ok: true } : { ok: false, error: (data && data.error) || "Lỗi phản hồi" };
+      } catch (e) {
+        return { ok: false, error: e.message || "Không kết nối được Apps Script" };
+      }
+    }
+
     function bindEvents() {
 
       // Global Login Gate
-      document.getElementById("globalLoginForm").addEventListener("submit", (e) => {
+      document.getElementById("globalLoginForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const acc = document.getElementById("globalAcc").value.trim().toLowerCase();
         const pwd = document.getElementById("globalPwd").value.trim();
@@ -2508,6 +2919,27 @@
           applySessionUI();
           showToast("Đăng nhập quyền Giáo viên chủ nhiệm thành công!");
           return;
+        }
+
+        if (acc === "gvbm") {
+          if (!state.gvbmList.length && state.syncConfig && state.syncConfig.webAppUrl) {
+            try {
+              const r = await fetch(state.syncConfig.webAppUrl, { method: "GET" });
+              const d = await r.json();
+              if (d && d.ok && Array.isArray(d.roster)) applyImportedRosterRows(d.roster);
+            } catch (err) {}
+          }
+          const matched = state.gvbmList.find(g => g.pwd === pwd);
+          if (matched) {
+            errEl.classList.add("hidden");
+            state.session = { type: "gvbm", id: "GVBM_" + matched.subject, name: "GVBM " + matched.subject, subject: matched.subject, account: "gvbm", pos: "GVBM" };
+            state.gvbmActiveSubject = matched.subject;
+            state.loggedInId = null;
+            state.role = "gvbm";
+            applySessionUI();
+            showToast(`Xin chào Giáo viên bộ môn ${matched.subject}!`);
+            return;
+          }
         }
 
         const stu = STUDENTS.find(x => x.account.toLowerCase() === acc);
@@ -2533,6 +2965,7 @@
         document.getElementById("rulesPanel").classList.add("hidden");
         document.getElementById("syncModal").classList.add("hidden");
         document.getElementById("profileModal").classList.add("hidden");
+        document.getElementById("permsModal").classList.add("hidden");
         applySessionUI();
         showToast("Đã đăng xuất.");
       });
@@ -2828,6 +3261,84 @@
         showToast("Đã lưu cập nhật học sinh.");
       });
 
+      // GVBM view events
+      document.getElementById("gvbmSubjectSelect").addEventListener("change", (e) => {
+        state.gvbmActiveSubject = e.target.value;
+        renderGvbmView();
+      });
+      document.getElementById("gvbmGroupFilter").addEventListener("change", renderGvbmView);
+      document.getElementById("gvbmSearchInput").addEventListener("input", renderGvbmView);
+      document.getElementById("gvbmTableBody").addEventListener("change", (e) => {
+        const sid = e.target.dataset.gvbmLvl || e.target.dataset.gvbmNote;
+        if (!sid) return;
+        const ev = getEval(sid);
+        if (!ev.gvbmComments) ev.gvbmComments = {};
+        const sub = state.gvbmActiveSubject;
+        const prev = ev.gvbmComments[sub] || { level: "", note: "" };
+        if (e.target.dataset.gvbmLvl) prev.level = e.target.value;
+        if (e.target.dataset.gvbmNote) prev.note = e.target.value.trim();
+        prev.updatedAt = new Date().toISOString();
+        ev.gvbmComments[sub] = prev;
+        saveState();
+      });
+      document.getElementById("gvbmTableBody").addEventListener("input", (e) => {
+        if (!e.target.dataset.gvbmNote) return;
+        const sid = e.target.dataset.gvbmNote;
+        const ev = getEval(sid);
+        if (!ev.gvbmComments) ev.gvbmComments = {};
+        const sub = state.gvbmActiveSubject;
+        const prev = ev.gvbmComments[sub] || { level: "", note: "" };
+        prev.note = e.target.value.trim();
+        prev.updatedAt = new Date().toISOString();
+        ev.gvbmComments[sub] = prev;
+        saveState();
+      });
+      document.getElementById("btnSaveAllGvbm").addEventListener("click", saveAllGvbmToSheet);
+
+      // Admin Student Visibility Permissions Modal
+      document.getElementById("btnOpenPerms").addEventListener("click", openPermsModal);
+      document.getElementById("btnClosePerms").addEventListener("click", () => document.getElementById("permsModal").classList.add("hidden"));
+      document.getElementById("btnCancelPerms").addEventListener("click", () => document.getElementById("permsModal").classList.add("hidden"));
+      document.getElementById("permsModal").addEventListener("click", (e) => {
+        if (e.target.id === "permsModal") document.getElementById("permsModal").classList.add("hidden");
+      });
+      document.getElementById("btnPermsAllOn").addEventListener("click", () => {
+        ["permShowDoan","permShowGroup","permShowLp","permShowBt","permShowClassGvcn","permShowGvbm"].forEach(id => {
+          document.getElementById(id).checked = true;
+        });
+      });
+      document.getElementById("btnPermsAllOff").addEventListener("click", () => {
+        ["permShowDoan","permShowGroup","permShowLp","permShowBt","permShowClassGvcn","permShowGvbm"].forEach(id => {
+          document.getElementById(id).checked = false;
+        });
+      });
+      document.getElementById("permsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.session || state.session.type !== "admin") return;
+        const vis = {
+          showDoan: document.getElementById("permShowDoan").checked,
+          showGroup: document.getElementById("permShowGroup").checked,
+          showLp: document.getElementById("permShowLp").checked,
+          showBt: document.getElementById("permShowBt").checked,
+          showClassGvcn: document.getElementById("permShowClassGvcn").checked,
+          showGvbm: document.getElementById("permShowGvbm").checked
+        };
+        state.visibility = vis;
+        saveState();
+        const msgEl = document.getElementById("permsMsg");
+        msgEl.textContent = "Đã lưu trên máy. Đang đồng bộ quyền xem lên Google Sheet / Apps Script...";
+        msgEl.className = "rounded-lg px-3 py-2 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-800";
+        msgEl.classList.remove("hidden");
+        const syncRes = await syncVisibilityToSheet(vis);
+        if (syncRes.ok) {
+          msgEl.textContent = "Đã lưu & đồng bộ quyền xem cho toàn bộ học sinh!";
+          showToast("Đã cập nhật quyền xem học sinh!");
+        } else {
+          msgEl.textContent = `Đã lưu trên máy (chưa đồng bộ lên Sheet: ${syncRes.error}).`;
+          showToast("Đã lưu quyền xem trên máy!");
+        }
+      });
+
       // Profile & Password Modal events
       document.getElementById("btnOpenProfile").addEventListener("click", openProfileModal);
       document.getElementById("btnCloseProfile").addEventListener("click", () => {
@@ -2899,7 +3410,15 @@
           return;
         }
 
-        if (state.session.type === "admin") {
+        if (state.session.type === "gvbm") {
+          const idx = state.gvbmList.findIndex(g => g.subject === state.session.subject);
+          if (idx < 0 || curPwd !== state.gvbmList[idx].pwd) {
+            setProfMsg("profPwdMsg", false, "Mật khẩu hiện tại không đúng.");
+            return;
+          }
+          state.gvbmList[idx].pwd = newPwd;
+          saveState();
+        } else if (state.session.type === "admin") {
           const activePwd = state.adminPwd || ADMIN_PWD;
           if (curPwd !== activePwd) {
             setProfMsg("profPwdMsg", false, "Mật khẩu hiện tại không đúng.");
@@ -2923,7 +3442,10 @@
         document.getElementById("profCurPwd").value = "";
         document.getElementById("profNewPwd").value = "";
         document.getElementById("profConfirmPwd").value = "";
-        if (state.session.type === "admin") {
+        if (state.session.type === "gvbm") {
+          setProfMsg("profPwdMsg", true, `Đã đổi mật khẩu GVBM môn ${state.session.subject} trên trình duyệt này. (GVCN có thể sửa mật khẩu gốc tại tab Danhsach).`);
+          showToast("Đã lưu mật khẩu mới!");
+        } else if (state.session.type === "admin") {
           setProfMsg("profPwdMsg", true, "Đã đổi mật khẩu Giáo viên thành công (lưu trên trình duyệt này).");
           showToast("Đã lưu mật khẩu mới!");
         } else {
@@ -2967,6 +3489,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (!data || !data.ok) return;
+        if (data.visibility) { state.visibility = { ...DEFAULT_VISIBILITY, ...data.visibility }; saveState(); }
         if (Array.isArray(data.roster) && data.roster.length) { applyImportedRosterRows(data.roster); }
         if (data.evals) {
           Object.entries(data.evals).forEach(([acc, evObj]) => {
