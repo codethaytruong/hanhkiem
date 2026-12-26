@@ -398,6 +398,9 @@
           <button id="btnGroupAutoFill" type="button" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 text-xs font-semibold transition">
             Điền nhanh theo gợi ý (ô trống)
           </button>
+          <button id="btnSaveGroupSheet" type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition">
+            Lưu &amp; Đồng bộ Tổ
+          </button>
         </div>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -432,7 +435,12 @@
           </div>
           <p class="text-xs text-slate-600 mt-0.5">Phụ trách: <strong>Hồ Hoàng Chi</strong> (<span class="font-mono">chihh_11a9</span>) • Ghi nhận mức chuyên cần và số buổi vắng <strong>Thể dục / Quốc phòng / HĐTN</strong>.</p>
         </div>
-        <span id="lpProgressBadge" class="rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-bold text-teal-800">0/35 đã nhập</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="lpProgressBadge" class="rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-bold text-teal-800">0/35 đã nhập</span>
+          <button id="btnSaveLpSheet" type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition">
+            Lưu &amp; Đồng bộ Chuyên cần
+          </button>
+        </div>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="table-scroll overflow-x-auto">
@@ -465,7 +473,12 @@
           </div>
           <p class="text-xs text-slate-600 mt-0.5">Phụ trách: <strong>Đỗ Phương Thảo Ny</strong> (<span class="font-mono">nydpt_11a9</span>) • Nhập số lượng cuộc thi đã tham gia và ghi chú thành tích (nếu có).</p>
         </div>
-        <span id="btProgressBadge" class="rounded-full bg-violet-50 border border-violet-200 px-3 py-1 text-xs font-bold text-violet-800">0/35 đã cập nhật</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="btProgressBadge" class="rounded-full bg-violet-50 border border-violet-200 px-3 py-1 text-xs font-bold text-violet-800">0/35 đã cập nhật</span>
+          <button id="btnSaveBtSheet" type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition">
+            Lưu &amp; Đồng bộ Cuộc thi
+          </button>
+        </div>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="table-scroll overflow-x-auto">
@@ -493,9 +506,14 @@
           <h2 class="text-base font-bold text-[#1B365D]">Bước 3: Lớp trưởng (LT) &amp; Ban cán sự lớp bình xét</h2>
           <p class="text-xs text-slate-500 mt-0.5">Lớp trưởng: <strong>Lương Thị Tường Vy</strong> (<span class="font-mono">vyltt_11a9</span>) • Tổng hợp từ HS, TT (lao động), LP (chuyên cần) và BT (cuộc thi).</p>
         </div>
-        <button id="btnClassCopyGroup" type="button" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 text-xs font-semibold transition">
-          Chép từ Tổ đề xuất (ô trống)
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnClassCopyGroup" type="button" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 text-xs font-semibold transition">
+            Chép từ Tổ đề xuất (ô trống)
+          </button>
+          <button id="btnSaveClassSheet" type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition">
+            Lưu &amp; Đồng bộ Lớp
+          </button>
+        </div>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="table-scroll overflow-x-auto">
@@ -3128,6 +3146,54 @@
       }, 1200);
     }
 
+    async function saveSectionToSheet(label, list, btnEl) {
+      saveState();
+      const targetList = Array.isArray(list) && list.length ? list : STUDENTS;
+      const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
+      if (!webAppUrl) {
+        showToast(`Đã lưu ${label} trên máy (chưa cấu hình URL Sheet).`);
+        return;
+      }
+      const origText = btnEl ? btnEl.textContent : "";
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Đang lưu..."; }
+      try {
+        const rows = targetList.map(stu => {
+          const ev = getEval(stu.id);
+          return {
+            stt: stu.stt, account: stu.account, name: stu.name,
+            group: `Tổ ${getGroup(stu)}`, pos: stu.pos || "",
+            isDoanVien: stu.isDoanVien || "", doanJoinDate: stu.doanJoinDate || "", personalNote: stu.personalNote || "",
+            selfRating: ev.selfRating,
+            selfStrengthText: [...summarizeStrengthItems(ev), ev.selfStrength].filter(Boolean).join("; "),
+            selfDefectText: summarizeDefectItems(ev).join("; "),
+            selfNote: ev.selfNote,
+            groupRating: ev.groupRating, laborLevel: ev.laborLevel, groupNote: ev.groupNote,
+            lpAttendance: ev.lpAttendance, absTd: ev.absTd || 0, absQp: ev.absQp || 0, absHdtn: ev.absHdtn || 0, lpNote: ev.lpNote,
+            btCompCount: ev.btCompCount || 0, btCompLevel: ev.btCompLevel, btCompNote: ev.btCompNote,
+            classRating: ev.classRating, classNote: ev.classNote,
+            gvcnRating: ev.gvcnRating || "", reeval: Boolean(ev.reeval), gvcnNote: ev.gvcnNote,
+            gvbmSummary: summarizeGvbmComments(ev).join(" | "),
+            rawEval: ev
+          };
+        });
+        const res = await fetch(webAppUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "upsertEval", rows })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          showToast(`Đã lưu & đồng bộ ${label} (${rows.length} HS) lên Google Sheet!`);
+        } else {
+          showToast(`Đã lưu trên máy — lỗi Sheet: ${(data && data.error) || "Không rõ"}`);
+        }
+      } catch (e) {
+        showToast(`Đã lưu ${label} trên máy (chưa kết nối được Apps Script).`);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+      }
+    }
+
     async function syncProfileToSheet(payload) {
       const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
       if (!webAppUrl) return { ok: false, offline: true, error: "Chưa cấu hình URL Apps Script." };
@@ -3454,6 +3520,22 @@
         renderClassView();
         updateProgress();
         showToast(`Đã chép đề xuất từ tổ cho ${count} học sinh.`);
+      });
+
+      // Nút Lưu & Đồng bộ cho các bộ phận TT, LP, BT, LT
+      document.getElementById("btnSaveGroupSheet").addEventListener("click", (e) => {
+        const gf = document.getElementById("groupSelectFilter").value;
+        const list = STUDENTS.filter(s => gf === "ALL" || String(getGroup(s)) === gf);
+        saveSectionToSheet(gf === "ALL" ? "4 tổ" : `Tổ ${gf}`, list, e.currentTarget);
+      });
+      document.getElementById("btnSaveLpSheet").addEventListener("click", (e) => {
+        saveSectionToSheet("chuyên cần (LP)", STUDENTS, e.currentTarget);
+      });
+      document.getElementById("btnSaveBtSheet").addEventListener("click", (e) => {
+        saveSectionToSheet("cuộc thi (BT)", STUDENTS, e.currentTarget);
+      });
+      document.getElementById("btnSaveClassSheet").addEventListener("click", (e) => {
+        saveSectionToSheet("bình xét lớp (LT)", STUDENTS, e.currentTarget);
       });
 
       // GVCN quick approve
