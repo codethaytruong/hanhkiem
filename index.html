@@ -3084,6 +3084,50 @@
       modal.classList.remove("hidden");
     }
 
+    const _syncTimers = {};
+    async function upsertSingleEvalToSheet(stu) {
+      const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
+      if (!webAppUrl || !stu) return { ok: false, error: "Chưa cấu hình URL Apps Script." };
+      const ev = getEval(stu.id);
+      const row = {
+        stt: stu.stt, account: stu.account, name: stu.name,
+        group: `Tổ ${getGroup(stu)}`, pos: stu.pos || "",
+        isDoanVien: stu.isDoanVien || "", doanJoinDate: stu.doanJoinDate || "", personalNote: stu.personalNote || "",
+        selfRating: ev.selfRating,
+        selfStrengthText: [...summarizeStrengthItems(ev), ev.selfStrength].filter(Boolean).join("; "),
+        selfDefectText: summarizeDefectItems(ev).join("; "),
+        selfNote: ev.selfNote,
+        groupRating: ev.groupRating, laborLevel: ev.laborLevel, groupNote: ev.groupNote,
+        lpAttendance: ev.lpAttendance, absTd: ev.absTd || 0, absQp: ev.absQp || 0, absHdtn: ev.absHdtn || 0, lpNote: ev.lpNote,
+        btCompCount: ev.btCompCount || 0, btCompLevel: ev.btCompLevel, btCompNote: ev.btCompNote,
+        classRating: ev.classRating, classNote: ev.classNote,
+        gvcnRating: ev.gvcnRating || "", reeval: Boolean(ev.reeval), gvcnNote: ev.gvcnNote,
+        gvbmSummary: summarizeGvbmComments(ev).join(" | "),
+        rawEval: ev
+      };
+      try {
+        const res = await fetch(webAppUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "upsertEval", rows: [row] })
+        });
+        const data = await res.json();
+        return data && data.ok ? { ok: true } : { ok: false, error: (data && data.error) || "Lỗi phản hồi Sheet" };
+      } catch (e) {
+        return { ok: false, error: e.message || "Không kết nối được Apps Script" };
+      }
+    }
+
+    function queueSyncStudent(sid) {
+      const stu = STUDENTS.find(x => x.id === sid);
+      if (!stu) return;
+      clearTimeout(_syncTimers[sid]);
+      _syncTimers[sid] = setTimeout(async () => {
+        const res = await upsertSingleEvalToSheet(stu);
+        if (res.ok) showToast(`Đã đồng bộ hồ sơ ${stu.name} lên Sheet!`);
+      }, 1200);
+    }
+
     async function syncProfileToSheet(payload) {
       const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
       if (!webAppUrl) return { ok: false, offline: true, error: "Chưa cấu hình URL Apps Script." };
@@ -3352,21 +3396,30 @@
         updateStuRatingBtns();
       });
 
-      document.getElementById("studentSelfForm").addEventListener("submit", (e) => {
+      document.getElementById("studentSelfForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!state.loggedInId) return;
         if (!state.stuSelectedRating) {
           showToast("Vui lòng chọn mức tự đánh giá (Tốt / Khá / Đạt / Chưa đạt) trước khi gửi!");
           return;
         }
+        const stu = STUDENTS.find(x => x.id === state.loggedInId);
         const ev = getEval(state.loggedInId);
         ev.selfRating = state.stuSelectedRating;
         ev.selfStrength = document.getElementById("stuStrength").value.trim();
         ev.selfNote = document.getElementById("stuNote").value.trim();
         saveState();
         updateProgress();
-        document.getElementById("stuSavedHint").textContent = `Đã gửi tự đánh giá: ${ev.selfRating}`;
-        showToast("Đã gửi phiếu tự đánh giá thành công!");
+        const hint = document.getElementById("stuSavedHint");
+        hint.textContent = `Đang gửi phiếu (${ev.selfRating}) lên Google Sheet...`;
+        const syncRes = stu ? await upsertSingleEvalToSheet(stu) : { ok: false, error: "Không tìm thấy học sinh" };
+        if (syncRes.ok) {
+          hint.textContent = `Đã gửi & lưu lên Google Sheet: ${ev.selfRating}`;
+          showToast("Đã gửi & lưu phiếu lên Google Sheet thành công!");
+        } else {
+          hint.textContent = `Đã lưu trên máy (${ev.selfRating}) — chưa gửi được Sheet: ${syncRes.error}`;
+          showToast("Đã lưu trên máy (chưa kết nối được Google Sheet)!");
+        }
       });
 
       // Group actions
@@ -3505,7 +3558,8 @@
         saveState();
         document.getElementById("detailModal").classList.add("hidden");
         renderRoleView();
-        showToast("Đã lưu cập nhật học sinh.");
+        queueSyncStudent(state.activeModalId);
+        showToast("Đã lưu & đang đồng bộ cập nhật học sinh...");
       });
 
       // Đoàn trường view events
