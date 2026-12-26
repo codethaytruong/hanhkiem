@@ -108,6 +108,10 @@
             Thông tin &amp; Mật khẩu
           </button>
           <div id="adminToolbar" class="flex flex-wrap items-center gap-2">
+          <button id="btnQuickRefreshSheet" type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 px-3 py-2 text-xs font-bold text-slate-900 shadow-sm transition">
+            ↻ Cập nhật dữ liệu
+          </button>
           <button id="btnOpenPerms" type="button"
             class="inline-flex items-center gap-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 px-3 py-2 text-xs font-bold text-white shadow-sm transition">
             Cấp quyền xem HS
@@ -622,6 +626,9 @@
               <button id="btnToggleRules" type="button" class="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700">
                 Ngưỡng gợi ý
               </button>
+              <button id="btnGvcnRefreshSheet" type="button" class="rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3 py-2 text-xs font-bold text-slate-900 transition">
+                ↻ Cập nhật từ Sheet
+              </button>
               <button id="btnGvcnApproveFromClass" type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-semibold text-white">
                 Chốt nhanh từ Lớp
               </button>
@@ -812,7 +819,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div class="rounded-lg border bg-indigo-50/50 p-3">
             <p class="text-[11px] font-bold text-indigo-800">1. Học sinh tự đánh giá</p>
-            <p id="modalSelfInfo" class="mt-1 text-xs text-slate-700"></p>
+            <div id="modalSelfInfo" class="mt-1.5 text-xs text-slate-700 space-y-2"></div>
           </div>
           <div class="rounded-lg border bg-sky-50/50 p-3">
             <p class="text-[11px] font-bold text-sky-800">2. Tổ đánh giá</p>
@@ -2918,7 +2925,7 @@
               <span class="font-semibold">${s.totalVP}</span> / <span class="font-bold ${sug.effDT === 0 ? "text-emerald-700" : "text-red-700"}">${sug.effDT}đ</span>
             </td>
             <td class="px-2 py-2 text-center whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeCls(sug.rating)}">${sug.rating}</span></td>
-            <td class="px-2 py-2 text-center whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeCls(ev.selfRating)}">${ev.selfRating || "—"}</span></td>
+            <td class="px-2 py-2 text-center whitespace-nowrap"><button type="button" data-detail="${esc(s.id)}" title="Bấm xem chi tiết phiếu tự đánh giá của ${esc(s.name)}" class="rounded-full px-2.5 py-0.5 text-[11px] font-bold transition hover:ring-2 hover:ring-[#1B365D]/40 cursor-pointer ${badgeCls(ev.selfRating)}">${ev.selfRating ? `${ev.selfRating} 👁` : "Xem"}</button></td>
             <td class="px-2 py-2 text-center whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeCls(ev.groupRating)}">${ev.groupRating || "—"}</span></td>
             <td class="px-2 py-2 text-center whitespace-nowrap"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeCls(ev.classRating)}">${ev.classRating || "—"}</span></td>
             <td class="px-2.5 py-2 text-center">
@@ -2947,7 +2954,8 @@
       const ev = getEval(id);
       const sug = autoSuggest(s);
 
-      document.getElementById("modalCode").textContent = `${s.id} • Lớp 11A9 • Tổ ${getGroup(s)} • ${s.account}`;
+      const doanTag = (s.isDoanVien && s.isDoanVien !== "Chưa cập nhật") ? ` • ${s.isDoanVien}${s.doanJoinDate ? " (" + s.doanJoinDate + ")" : ""}` : "";
+      document.getElementById("modalCode").textContent = `${s.id} • Lớp 11A9 • Tổ ${getGroup(s)} • ${s.account}${doanTag}`;
       document.getElementById("modalName").textContent = s.name;
       document.getElementById("modalTotalVP").textContent = s.totalVP;
       document.getElementById("modalTotalDT").textContent = `${s.totalDT}đ`;
@@ -2957,15 +2965,55 @@
       document.getElementById("modalViolationList").innerHTML = nonZero.length
         ? nonZero.map(m => `<div class="flex justify-between rounded border px-3 py-1.5 text-xs"><span>${m.label} (${m.weight}đ/lần)</span><strong class="text-red-700">${s[m.key]} lần (${s[m.key] * m.weight}đ)</strong></div>`).join("")
         : `<div class="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">Không có ghi nhận vi phạm trong HK1.</div>`;
+      if (ev.doanNote) {
+        document.getElementById("modalViolationList").innerHTML += `<div class="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-900 mt-1"><strong>Nhận xét Đoàn:</strong> ${esc(ev.doanNote)}</div>`;
+      }
 
-      const mStr = summarizeStrengthItems(ev);
-      const mDef = summarizeDefectItems(ev);
-      const mParts = [];
-      if (mStr.length || ev.selfStrength) mParts.push("Ưu điểm: " + [...mStr, ev.selfStrength].filter(Boolean).join(", "));
-      if (mDef.length || ev.selfNote) mParts.push("Khuyết điểm: " + [...mDef, ev.selfNote].filter(Boolean).join(", "));
-      document.getElementById("modalSelfInfo").textContent = ev.selfRating
-        ? `${ev.selfRating}${mParts.length ? " | " + mParts.join(" — ") : ""}`
-        : "Chưa gửi tự đánh giá";
+      const strMap = ev.selfStrengthItems || {};
+      const defMap = ev.selfDefectItems || {};
+      const strRows = STRENGTH_ITEMS
+        .map(m => ({ label: m.label, lvl: normalizeStrengthLevel(strMap[m.key]) }))
+        .filter(x => x.lvl);
+      const cmpRows = DOAN_VIOLATIONS
+        .map(m => ({
+          label: m.label,
+          hs: Math.max(0, parseInt(defMap[m.key], 10) || 0),
+          doan: Math.max(0, parseInt(s[m.stuKey], 10) || 0)
+        }))
+        .filter(x => x.hs > 0 || x.doan > 0);
+      const hasAnySelf = Boolean(ev.selfRating || strRows.length || cmpRows.length || ev.selfStrength || ev.selfNote);
+      const selfHtml = [];
+      selfHtml.push(`<div class="flex flex-wrap items-center gap-2"><span>Mức tự xếp loại:</span> <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeCls(ev.selfRating)}">${ev.selfRating || "Chưa gửi phiếu"}</span></div>`);
+      if (hasAnySelf) {
+        selfHtml.push(`<div class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2 space-y-1">
+          <div class="font-bold text-emerald-900 text-[11px]">Ưu điểm học sinh tự đánh giá (theo mức độ):</div>
+          ${strRows.length
+            ? `<div class="flex flex-wrap gap-1">${strRows.map(x => `<span class="inline-block rounded bg-white border border-emerald-200 px-2 py-0.5 text-[11px]"><strong>${esc(x.label)}:</strong> ${esc(x.lvl)}</span>`).join("")}</div>`
+            : `<div class="text-[11px] text-slate-500">Chưa chọn tiêu chí ưu điểm nào.</div>`}
+          ${ev.selfStrength ? `<div class="text-[11px] text-emerald-950 pt-0.5"><strong>Ưu điểm khác:</strong> ${esc(ev.selfStrength)}</div>` : ""}
+        </div>`);
+        selfHtml.push(`<div class="rounded-lg border border-red-200 bg-red-50/40 p-2 space-y-1">
+          <div class="font-bold text-red-900 text-[11px]">Đối chiếu khuyết điểm (HS tự khai vs Đoàn ghi):</div>
+          ${cmpRows.length
+            ? `<div class="grid grid-cols-1 gap-1">${cmpRows.map(x => {
+                const diff = x.hs !== x.doan;
+                return `<div class="flex items-center justify-between gap-2 rounded bg-white border px-2 py-1 text-[11px] ${diff ? "border-amber-300" : "border-emerald-200"}">
+                  <span class="font-medium text-slate-800">${esc(x.label)}</span>
+                  <span class="whitespace-nowrap">HS: <strong>${x.hs}</strong> • Đoàn: <strong class="${diff ? "text-red-700" : "text-emerald-700"}">${x.doan}</strong></span>
+                </div>`;
+              }).join("")}</div>`
+            : `<div class="text-[11px] text-emerald-700">Không có lỗi nào được khai báo hoặc ghi nhận.</div>`}
+        </div>`);
+        if (ev.selfNote) {
+          selfHtml.push(`<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"><strong>Giải trình / Cam kết HS:</strong> ${esc(ev.selfNote)}</div>`);
+        }
+        if (s.personalNote) {
+          selfHtml.push(`<div class="text-[11px] text-slate-600"><strong>Ghi chú cá nhân HS:</strong> ${esc(s.personalNote)}</div>`);
+        }
+      } else {
+        selfHtml.push(`<div class="text-[11px] text-slate-500">Học sinh chưa điền phiếu tự đánh giá nào.</div>`);
+      }
+      document.getElementById("modalSelfInfo").innerHTML = selfHtml.join("");
       document.getElementById("modalGroupInfo").textContent =
         `${ev.groupRating || "Chưa ĐG"}${ev.laborLevel ? " | Lao động: " + ev.laborLevel : ""}${ev.groupNote ? " — " + ev.groupNote : ""}`;
       document.getElementById("modalLpInfo").textContent =
@@ -3236,6 +3284,44 @@
         return data && data.ok ? { ok: true } : { ok: false, error: (data && data.error) || "Lỗi phản hồi" };
       } catch (e) {
         return { ok: false, error: e.message || "Không kết nối được Apps Script" };
+      }
+    }
+
+    async function quickRefreshFromSheet(btnEl) {
+      const webAppUrl = (state.syncConfig && state.syncConfig.webAppUrl) ? state.syncConfig.webAppUrl.trim() : "";
+      if (!webAppUrl) {
+        showToast("Chưa cấu hình URL Apps Script.");
+        return;
+      }
+      const orig = btnEl ? btnEl.textContent : "";
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Đang tải..."; }
+      try {
+        const res = await fetch(webAppUrl, { method: "GET" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || "Phản hồi lỗi");
+        if (data.visibility) state.visibility = { ...DEFAULT_VISIBILITY, ...data.visibility };
+        if (Array.isArray(data.roster)) applyImportedRosterRows(data.roster);
+        let evalCount = 0;
+        if (data.evals) {
+          Object.entries(data.evals).forEach(([acc, evObj]) => {
+            const stu = STUDENTS.find(x => x.account.toLowerCase() === acc.toLowerCase());
+            if (stu) {
+              state.evals[stu.id] = { ...getEval(stu.id), ...evObj };
+              evalCount++;
+            }
+          });
+        }
+        STUDENTS.forEach(applyDoanOverridesToStudent);
+        state.syncConfig.lastSync = new Date().toLocaleString("vi-VN");
+        saveState();
+        applySessionUI();
+        const selfDone = STUDENTS.filter(x => getEval(x.id).selfRating).length;
+        showToast(`Đã cập nhật từ Sheet: ${selfDone}/${STUDENTS.length} HS đã tự ĐG (${evalCount} hồ sơ).`);
+      } catch (e) {
+        showToast(`Không tải được dữ liệu mới: ${e.message || "Lỗi kết nối"}`);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
       }
     }
 
@@ -3643,6 +3729,12 @@
         queueSyncStudent(state.activeModalId);
         showToast("Đã lưu & đang đồng bộ cập nhật học sinh...");
       });
+
+      // Nút cập nhật nhanh dữ liệu từ Sheet cho admin
+      const btnQuickRefresh = document.getElementById("btnQuickRefreshSheet");
+      if (btnQuickRefresh) btnQuickRefresh.addEventListener("click", (e) => quickRefreshFromSheet(e.currentTarget));
+      const btnGvcnRefresh = document.getElementById("btnGvcnRefreshSheet");
+      if (btnGvcnRefresh) btnGvcnRefresh.addEventListener("click", (e) => quickRefreshFromSheet(e.currentTarget));
 
       // Đoàn trường view events
       document.getElementById("doanGroupFilter").addEventListener("change", renderDoanView);
